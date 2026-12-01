@@ -1,0 +1,49 @@
+[Unit]
+Description=Gunicorn daemon for Calculator Spending (Django)
+Documentation=https://github.com/cubinez85/calculator_spending
+After=network.target
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=notify
+User=cubinez85
+Group=www-data
+
+# Рабочая директория проекта
+WorkingDirectory=/home/cubinez85/calculator_spending
+
+# Переменные окружения из .env
+EnvironmentFile=/home/cubinez85/calculator_spending/.env
+
+# Запуск Gunicorn через TCP (не socket)
+# Порт 8093 — Nginx проксирует сюда с порта 80
+ExecStart=/home/cubinez85/calculator_spending/venv/bin/gunicorn \
+    --bind 127.0.0.1:8093 \
+    --workers 3 \
+    --worker-class sync \
+    --timeout 120 \
+    --keep-alive 5 \
+    --max-requests 1000 \
+    --max-requests-jitter 50 \
+    --access-logfile /home/cubinez85/calculator_spending/logs/access.log \
+    --error-logfile /home/cubinez85/calculator_spending/logs/error.log \
+    --capture-output \
+    --enable-stdio-inheritance \
+    config.wsgi:application
+
+# Перезапуск при падении
+Restart=always
+RestartSec=3
+
+# Логирование в journalctl
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=calculator_spending
+
+# Безопасность
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
